@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>{{ exam_title }} - Mock Test</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background: #f0f2f5; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+        .header { background: #1a237e; color: white; padding: 0 30px; height: 60px; display: flex; justify-content: space-between; align-items: center; }
+        .timer { font-size: 24px; font-weight: 800; background: #e74c3c; padding: 2px 15px; border-radius: 4px; display: none; }
+        .progress-bar { height: 4px; background: #4caf50; width: 0%; transition: 0.3s; display: none; }
+        .main-container { display: none; flex: 1; overflow: hidden; }
+        .content-area { flex: 1; padding: 40px; overflow-y: auto; background: white; }
+        .sidebar { width: 300px; background: #f8f9fa; border-left: 1px solid #ddd; display: flex; flex-direction: column; }
+        .palette { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; padding: 15px; overflow-y: auto; flex: 1; }
+        .palette-btn { aspect-ratio: 1; border: 1px solid #ccc; background: white; cursor: pointer; font-weight: bold; border-radius: 4px;}
+        .palette-btn.active { border: 2px solid #1a237e; }
+        .palette-btn.answered { background: #2ecc71; color: white; }
+        .palette-btn.review { background: #9b59b6; color: white; }
+        .question-container { display: none; max-width: 800px; margin: 0 auto; }
+        .question-container.active { display: block; }
+        .q-text { font-size: 20px; font-weight: bold; margin-bottom: 20px; display: block; white-space: pre-wrap; line-height: 1.4; color: #2c3e50; }
+        .opt-row label { display: flex; align-items: center; padding: 15px; border: 1px solid #ddd; margin-bottom: 10px; border-radius: 8px; cursor: pointer; transition: 0.2s; }
+        .opt-row label:hover { background: #f8f9fa; border-color: #1a237e; }
+        .opt-row label.selected { border-color: #1a237e; background: #e8eaf6; font-weight: 600; }
+        .controls { display: flex; gap: 10px; margin-top: 30px; padding-top: 20px; border-top: 1px solid #eee; }
+        .btn { padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
+        .btn-primary { background: #1a237e; color: white; }
+        .btn-secondary { background: #95a5a6; color: white; }
+        .btn-submit { background: #d32f2f; color: white; width: 100%; padding: 20px; font-size: 18px; }
+        .result-screen { display: none; text-align: center; padding: 20px; overflow-y: auto; height: 100%; }
+        .dashboard { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-bottom: 30px; }
+        .stat-card { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); border-top: 5px solid #ccc; }
+        .stat-card.correct { border-top-color: #2ecc71; }
+        .stat-card.incorrect { border-top-color: #e74c3c; }
+        .stat-card.unattempted { border-top-color: #95a5a6; }
+        .stat-card.score { border-top-color: #1a237e; }
+        .stat-val { font-size: 32px; font-weight: 800; display: block; margin-top: 5px; }
+        .stat-label { font-size: 12px; color: #7f8c8d; font-weight: bold; text-transform: uppercase; }
+        .analysis-section { text-align: left; max-width: 900px; margin: 0 auto; }
+        .q-analysis-item { background: white; padding: 25px; border-radius: 8px; margin-bottom: 20px; border-left: 5px solid #ccc; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .q-analysis-item.correct { border-left-color: #2ecc71; }
+        .q-analysis-item.incorrect { border-left-color: #e74c3c; }
+        .q-analysis-item.unattempted { border-left-color: #95a5a6; }
+        .status-badge { padding: 4px 12px; border-radius: 4px; font-size: 12px; font-weight: 800; color: white; display: inline-block; margin-bottom: 12px; text-transform: uppercase; }
+        .status-correct { background: #2ecc71; }
+        .status-incorrect { background: #e74c3c; }
+        .status-unattempted { background: #95a5a6; }
+        .explanation-box { background: #f8f9fa; padding: 15px; border-radius: 6px; margin-top: 15px; border: 1px solid #e9ecef; }
+        .explanation-title { font-weight: 800; font-size: 14px; color: #1a237e; margin-bottom: 8px; display: block; }
+        .explanation-text { font-size: 14px; line-height: 1.6; color: #34495e; }
+        .intro-screen { flex: 1; display: flex; justify-content: center; align-items: center; padding: 20px; }
+        .intro-card { background: white; max-width: 600px; width: 100%; padding: 40px; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        .start-btn { background: #1a237e; color: white; padding: 15px 40px; font-size: 18px; border: none; border-radius: 8px; cursor: pointer; width: 100%; font-weight: bold; }
+        .q-badge { background: #e8f4fd; color: #1a237e; display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 700; margin-bottom: 15px; }
+    </style>
+</head>
+<body>
+    <div class="header"><h1>{{ exam_title }}</h1><div class="timer" id="timer">60:00</div></div>
+    
+    <div id="intro-screen" class="intro-screen">
+        <div class="intro-card">
+            <h2 style="color:#1a237e; margin-top:0;">{{ exam_title }}</h2>
+            <div style="margin:25px 0; line-height:1.6;">
+                <p>Welcome to the AI-Generated Mock Test. Please read the instructions:</p>
+                <ul>
+                    {% for instruction in instructions %}
+                    <li><strong>{{ instruction }}</strong></li>
+                    {% endfor %}
+                    <li>Total Questions: <span id="total-q-count">0</span></li>
+                </ul>
+            </div>
+            <button class="start-btn" onclick="startTest()">START MOCK TEST</button>
+        </div>
+    </div>
+
+    <div class="progress-bar" id="progress-bar"></div>
+    <div class="main-container" id="main-container">
+        <div class="content-area" id="content-area">
+            <div id="questions-wrapper"></div>
+            <div class="result-screen" id="result-screen"></div>
+        </div>
+        <div class="sidebar">
+            <div class="palette" id="palette"></div>
+            <button class="btn btn-submit" onclick="submitTest()">SUBMIT TEST</button>
+        </div>
+    </div>
+
+    <script>
+        const questionsData = {{ questions_json | safe }};
+        const TOTAL_QUESTIONS = questionsData.length;
+        const state = { answers: {}, review: {}, currentQ: 1, timeLeft: 60 * 60, submitted: false };
+
+        function init() {
+            document.getElementById('total-q-count').innerText = TOTAL_QUESTIONS;
+            const wrapper = document.getElementById('questions-wrapper');
+            const palette = document.getElementById('palette');
+
+            questionsData.forEach((q, i) => {
+                const num = i + 1;
+                
+                const qDiv = document.createElement('div');
+                qDiv.className = `question-container ${num === 1 ? 'active' : ''}`;
+                qDiv.setAttribute('data-qnum', num);
+                
+                let optionsHtml = '';
+                q.opts.forEach((opt, idx) => {
+                    const char = String.fromCharCode(65 + idx);
+                    optionsHtml += `
+                        <div class="opt-row">
+                            <label>
+                                <input type="radio" name="q${num}" value="${char}" style="margin-right:15px;">
+                                <span>${opt}</span>
+                            </label>
+                        </div>`;
+                });
+
+                qDiv.innerHTML = `
+                    <div class="q-badge">Question ${num} of ${TOTAL_QUESTIONS}</div>
+                    <span class="q-text">${q.q}</span>
+                    <div class="options">
+                        ${optionsHtml}
+                    </div>
+                    <div class="controls">
+                        <button class="btn btn-secondary" onclick="goToQ(${num-1})" style="${num === 1 ? 'visibility:hidden' : ''}">◄ Previous</button>
+                        <button class="btn btn-secondary" onclick="markReview(${num})">⚑ Review</button>
+                        <button class="btn btn-secondary" onclick="clearAns(${num})">✖ Clear</button>
+                        <div style="flex:1"></div>
+                        <button class="btn btn-primary" onclick="goToQ(${num+1})">${num === TOTAL_QUESTIONS ? 'Finish' : 'Next ►'}</button>
+                    </div>
+                `;
+                wrapper.appendChild(qDiv);
+
+                const pBtn = document.createElement('button');
+                pBtn.className = 'palette-btn';
+                pBtn.id = `pal-${num}`;
+                pBtn.innerText = num;
+                pBtn.onclick = () => goToQ(num);
+                palette.appendChild(pBtn);
+            });
+            updateUI();
+        }
+
+        function startTest() {
+            document.getElementById('intro-screen').style.display = 'none';
+            document.getElementById('main-container').style.display = 'flex';
+            document.getElementById('progress-bar').style.display = 'block';
+            document.getElementById('timer').style.display = 'block';
+            startTimer();
+        }
+
+        function startTimer() {
+            const timerInterval = setInterval(() => {
+                if(state.submitted) { clearInterval(timerInterval); return; }
+                state.timeLeft--;
+                const m = Math.floor(state.timeLeft/60).toString().padStart(2,'0');
+                const s = (state.timeLeft%60).toString().padStart(2,'0');
+                document.getElementById('timer').innerText = m+':'+s;
+                if(state.timeLeft<=0) submitTest();
+            }, 1000);
+        }
+
+        function goToQ(n) { 
+            if(n < 1 || n > TOTAL_QUESTIONS) return;
+            document.querySelectorAll('.question-container').forEach(q=>q.classList.remove('active'));
+            document.querySelector(`.question-container[data-qnum="${n}"]`).classList.add('active');
+            state.currentQ = n; 
+            updateUI();
+        }
+
+        function updateUI() {
+            for(let i=1; i<=TOTAL_QUESTIONS; i++) {
+                const b = document.getElementById('pal-'+i);
+                if(b) {
+                    b.className = 'palette-btn';
+                    if(state.answers[i]) b.classList.add('answered');
+                    if(state.review[i]) b.classList.add('review');
+                    if(i==state.currentQ) b.classList.add('active');
+                }
+            }
+            document.getElementById('progress-bar').style.width = (Object.keys(state.answers).length / TOTAL_QUESTIONS * 100)+'%';
+        }
+
+        document.addEventListener('change', e => {
+            if(e.target.type=='radio') {
+                const n = e.target.name.replace('q','');
+                state.answers[n] = e.target.value;
+                e.target.closest('.options').querySelectorAll('label').forEach(l=>l.classList.remove('selected'));
+                e.target.closest('label').classList.add('selected');
+                updateUI();
+            }
+        });
+
+        window.markReview = n => { state.review[n]=!state.review[n]; updateUI(); };
+        window.clearAns = n => {
+            delete state.answers[n];
+            const q = document.querySelector(`.question-container[data-qnum="${n}"]`);
+            q.querySelectorAll('input').forEach(i=>i.checked=false);
+            q.querySelectorAll('label').forEach(l=>l.classList.remove('selected'));
+            updateUI();
+        };
+
+        function submitTest() {
+            if(state.submitted) return;
+            if(!confirm("Submit the test?")) return;
+            state.submitted = true;
+            
+            let correct = 0, incorrect = 0, unattempted = 0;
+            let analysisHTML = '';
+
+            for(let i=1; i<=TOTAL_QUESTIONS; i++) {
+                const userAns = state.answers[i];
+                const realAns = questionsData[i-1].a;
+                const qData = questionsData[i-1];
+                
+                let status = '', statusClass = '';
+                if(!userAns) {
+                    unattempted++;
+                    status = 'UNATTEMPTED';
+                    statusClass = 'unattempted';
+                } else if(userAns === realAns) {
+                    correct++;
+                    status = 'CORRECT';
+                    statusClass = 'correct';
+                } else {
+                    incorrect++;
+                    status = 'INCORRECT';
+                    statusClass = 'incorrect';
+                }
+
+                analysisHTML += `
+                    <div class="q-analysis-item ${statusClass}">
+                        <div class="status-badge status-${statusClass}">${status}</div>
+                        <div style="font-weight:700; margin-bottom:12px; font-size:16px;">Question ${i}: ${qData.q}</div>
+                        <div style="font-size:14px; color:#2c3e50; margin-bottom:10px;">
+                            Your Answer: <span style="font-weight:700">${userAns || 'None'}</span> | Correct Answer: <span style="color:#2ecc71; font-weight:700">${realAns}</span>
+                        </div>
+                        <div class="explanation-box">
+                            <span class="explanation-title">EXPLANATION / ANALYSIS:</span>
+                            <div class="explanation-text">${qData.explanation || 'No explanation available.'}</div>
+                        </div>
+                    </div>`;
+            }
+
+            const score = correct;
+            const accuracy = (correct + incorrect) > 0 ? ((correct / (correct + incorrect)) * 100).toFixed(1) : 0;
+
+            document.getElementById('questions-wrapper').style.display='none';
+            document.querySelector('.sidebar').style.display='none';
+            document.getElementById('progress-bar').style.display='none';
+            document.getElementById('timer').style.display='none';
+            
+            const r = document.getElementById('result-screen');
+            r.style.display='block';
+            r.innerHTML = `
+                <h2 style="color:#1a237e; font-size:32px; margin-bottom:10px;">Performance Report</h2>
+                <div class="dashboard">
+                    <div class="stat-card score"><span class="stat-label">Total Score</span><span class="stat-val">${score}/${TOTAL_QUESTIONS}</span></div>
+                    <div class="stat-card correct"><span class="stat-label">Correct</span><span class="stat-val">${correct}</span></div>
+                    <div class="stat-card incorrect"><span class="stat-label">Incorrect</span><span class="stat-val">${incorrect}</span></div>
+                    <div class="stat-card unattempted"><span class="stat-label">Skipped</span><span class="stat-val">${unattempted}</span></div>
+                    <div class="stat-card"><span class="stat-label">Accuracy</span><span class="stat-val">${accuracy}%</span></div>
+                </div>
+                <div class="analysis-section">
+                    <h3 style="border-bottom:2px solid #eee; padding-bottom:15px; margin-bottom:25px; color:#1a237e;">Review and Analysis</h3>
+                    ${analysisHTML}
+                </div>
+                <button class="btn btn-primary" style="margin:40px 0; padding:15px 50px; font-size:16px;" onclick="location.reload()">RESTART TEST</button>
+            `;
+        }
+        init();
+    </script>
+</body>
+</html>
